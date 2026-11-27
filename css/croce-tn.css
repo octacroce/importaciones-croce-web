@@ -290,6 +290,15 @@
 .ic-cierre__nota .ic-i { width: 17px; height: 17px; color: var(--ic-carbon); }
 @media (min-width: 1024px) { .ic-cierre__grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; gap: 72px; } .ic-cierre__btn { width: auto; min-width: 300px; } }
 
+/* ---------- WhatsApp de Bel: ícono lleno y botón flotante (usuario 27/11: "WhatsApp en vez del Insta y el formulario") ---------- */
+.ic-i--lleno { fill: currentColor; stroke: none; }
+.ic-wa { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 34; display: flex; align-items: center; justify-content: center;
+  width: 58px; height: 58px; border-radius: 50%; background: #25D366; color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.28); transition: transform .3s var(--ic-ease), bottom .4s var(--ic-ease); }
+.ic-wa .ic-i { width: 30px; height: 30px; }
+.ic-wa:hover { transform: scale(1.06); }
+body:has(.ic-barra.ic-visible) .ic-wa { bottom: calc(92px + env(safe-area-inset-bottom)); }
+@media (min-width: 980px) { .ic-wa { right: 24px; bottom: 24px; width: 60px; height: 60px; } }
+
 
 /* ============================================================================
    Partes NATIVAS de Ipanema vestidas con la marca: barra de anuncio, encabezado, menú del celu, tarjetas de producto,
