@@ -87,10 +87,9 @@
 @media (prefers-reduced-motion: reduce) { .ic [data-revelar] { transition: none; } .ic [data-revelar].ic-espera { opacity: 1; transform: none; } }
 
 /* ---------- Secciones propias de UN producto (ficha): se ven solo en ese producto ----------
-   Cada sección lleva data-ic-solo="<url del producto>". El JS (y un script en línea, antes de que se dibujen) pone
-   <html data-ic-producto="<url de la página>">. Para sumar otro producto con secciones propias, agregar su línea acá. */
-.ic[data-ic-solo] { display: none; }
-html[data-ic-producto="atrapapelos-de-pared"] .ic[data-ic-solo="atrapapelos-de-pared"] { display: block; }
+   Cada sección lleva data-ic-solo="<url del producto>". Un script en línea (ic_ficha_base, antes de que se dibujen) pone
+   <html data-ic-producto="<url de la página>"> y un <style> en línea en el mismo bloque muestra solo las de ese producto
+   (así no depende de que cargue este archivo). Las reglas están en fuentes/ficha.html. */
 
 /* =============================== PORTADA =============================== */
 
