@@ -371,48 +371,38 @@
 .ic-pack__cabeza:focus-within { outline: 2px solid var(--ic-oro); outline-offset: -2px; border-radius: var(--ic-r); }
 .ic-pack__disenos:not(:empty) { padding: 14px 12px; border-top: 1px solid rgba(243, 240, 234, .14); }
 
-/* ---------- Diseños (3/12): una fila por cuadro con las fotos de los 5 diseños, tocables ----------
-   Van en la ficha nativa y en el cierre (los arma croce.js). Los 5 se ven siempre (grilla de 5, sin deslizar) y debajo de
-   cada fila dice cuál le toca ("Cuadro 2: León · Animal en dorado"). En la compu cada foto lleva su nombre.
-   El elegido: borde oscuro (dorado en el cierre), fondo claro y tilde. */
-.ic-disenos-filas { display: grid; gap: 10px; }
-.ic-diseno-fila { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 8px; }
-.ic-diseno-fila--sola { grid-template-columns: minmax(0, 1fr); }
-.ic-diseno-num { display: grid; place-items: center; width: 24px; height: 24px; margin-top: 14px; border-radius: 50%; background: var(--ic-carbon); color: var(--ic-crema); font: 800 12.5px/1 var(--ic-texto); }
-.ic-diseno-opciones { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.ic-diseno-btn { position: relative; display: grid; align-content: start; gap: 4px; min-width: 0; margin: 0; padding: 3px; border: 1px solid rgba(29, 28, 26, .32);
-  border-radius: var(--ic-r); background: #fff; color: var(--ic-carbon); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: border-color .15s var(--ic-ease), background-color .15s var(--ic-ease), box-shadow .15s var(--ic-ease); }
+/* ---------- Diseños (3/12): UNA grilla con los 10 diseños, agrupados por tipo, donde se marcan tantos como el pack ----------
+   Va en la ficha nativa y en el cierre (la arma croce.js). Arriba: "Elegí tus 3 diseños" y el estado ("Te falta elegir 1",
+   "Listo: París + León + Ballena"; en rojo si quisieron agregar al carrito sin completar). Marcado: borde, fondo y tilde. */
+.ic-disenos-titulo { margin: 0; font: 700 15.5px/1.3 var(--ic-texto); color: inherit; }
+.ic-disenos-estado { margin: 3px 0 0; font: 600 14px/1.35 var(--ic-texto); color: var(--ic-oro-osc); }
+.ic-disenos-estado.ic-listo { color: #2F6B3A; }
+.ic-disenos-estado.ic-falta { color: #B4361E; }
+.ic-disenos-grupos { display: grid; gap: 10px; margin-top: 10px; }
+.ic-disenos-grupo__t { margin: 0 0 6px; font: 700 11.5px/1.2 var(--ic-texto); letter-spacing: .12em; text-transform: uppercase; color: inherit; }
+.ic-diseno-opciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ic-diseno-btn { position: relative; display: grid; align-content: start; gap: 4px; min-width: 0; min-height: 44px; margin: 0; padding: 3px 3px 6px;
+  border: 1px solid rgba(29, 28, 26, .32); border-radius: var(--ic-r); background: #fff; color: var(--ic-carbon); text-align: center; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: border-color .15s var(--ic-ease), background-color .15s var(--ic-ease), box-shadow .15s var(--ic-ease); }
 .ic-diseno-btn:hover { border-color: var(--ic-carbon); }
-.ic-diseno-btn img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 2px; background: #0d0c0a; }
-/* en el celu el nombre no entra debajo de cada foto: queda para los lectores de pantalla y se muestra el elegido abajo */
-.ic-diseno-btn__txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.ic-diseno-btn strong { font: 700 12.5px/1.2 var(--ic-texto); color: inherit; }
-.ic-diseno-btn small { display: none; }
-.ic-diseno-btn[aria-checked="true"] { border-color: var(--ic-carbon); background: #FFF1CC; box-shadow: inset 0 0 0 1px var(--ic-carbon); }
-.ic-diseno-btn[aria-checked="true"]::after { content: ""; position: absolute; top: 1px; left: 1px; width: 18px; height: 18px; border-radius: 50%;
+.ic-diseno-btn img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; background: #0d0c0a; }
+.ic-diseno-btn__txt { font: 700 12.5px/1.15 var(--ic-texto); color: inherit; overflow-wrap: anywhere; }
+.ic-diseno-btn[aria-pressed="true"] { border-color: var(--ic-carbon); background: #FFF1CC; box-shadow: inset 0 0 0 1px var(--ic-carbon); }
+.ic-diseno-btn[aria-pressed="true"]::after { content: ""; position: absolute; top: 1px; left: 1px; width: 20px; height: 20px; border-radius: 50%;
   background: var(--ic-oro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1C1A' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 12.5 4 4 9-9.5'/%3E%3C/svg%3E") center / 11px no-repeat; box-shadow: 0 0 0 2px #fff; }
 .ic-diseno-btn:focus-visible { outline: 2px solid var(--ic-aqua-osc); outline-offset: 2px; }
-.ic-diseno-elegido { margin: 5px 0 0; font: 500 13.5px/1.3 var(--ic-texto); color: inherit; }
-.ic-diseno-elegido strong { font-weight: 700; }
-.ic-disenos-nota { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--ic-gris); }
-.ic-cierre--oscuro .ic-diseno-num { background: var(--ic-crema); color: var(--ic-carbon); }
+.ic-disenos-nota { margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: var(--ic-gris); }
+.ic-cierre--oscuro .ic-disenos-titulo, .ic-cierre--oscuro .ic-disenos-grupo__t { color: var(--ic-crema); }
+.ic-cierre--oscuro .ic-disenos-estado { color: var(--ic-oro-claro); }
+.ic-cierre--oscuro .ic-disenos-estado.ic-listo { color: #9BE0A8; }
+.ic-cierre--oscuro .ic-disenos-estado.ic-falta { color: #FF9C7A; }
 .ic-cierre--oscuro .ic-diseno-btn { border-color: rgba(243, 240, 234, .32); background: var(--ic-carbon-2); color: var(--ic-crema); }
 .ic-cierre--oscuro .ic-diseno-btn:hover { border-color: var(--ic-crema); }
-.ic-cierre--oscuro .ic-diseno-btn[aria-checked="true"] { border-color: var(--ic-oro); background: #3A3122; box-shadow: inset 0 0 0 1px var(--ic-oro); }
-.ic-cierre--oscuro .ic-diseno-btn[aria-checked="true"]::after { box-shadow: 0 0 0 2px var(--ic-carbon); }
+.ic-cierre--oscuro .ic-diseno-btn[aria-pressed="true"] { border-color: var(--ic-oro); background: #3A3122; box-shadow: inset 0 0 0 1px var(--ic-oro); }
+.ic-cierre--oscuro .ic-diseno-btn[aria-pressed="true"]::after { box-shadow: 0 0 0 2px var(--ic-carbon); }
 .ic-cierre--oscuro .ic-diseno-btn:focus-visible { outline-color: var(--ic-oro); }
-.ic-cierre--oscuro .ic-diseno-elegido { color: var(--ic-crema); }
 .ic-cierre--oscuro .ic-disenos-nota { color: var(--ic-gris-claro); }
-/* celus angostos (320-359 px): sin el número, las fotos llegan a ~49 px (abajo ya dice "Cuadro 1: …") */
-@media (max-width: 359px) { .ic-diseno-fila { grid-template-columns: minmax(0, 1fr); } .ic-diseno-num { display: none; } }
-@media (min-width: 768px) {
-  .ic-diseno-opciones { gap: 6px; }
-  .ic-diseno-btn { padding: 4px 4px 6px; }
-  .ic-diseno-btn img { aspect-ratio: 4 / 3; }
-  .ic-diseno-btn__txt { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
-  .ic-diseno-num { margin-top: 20px; }
-}
+@media (max-width: 359px) { .ic-diseno-opciones { gap: 4px; } .ic-diseno-btn__txt { font-size: 11.5px; } }
 
 /* ---------- WhatsApp de Bel: ícono lleno y botón flotante (usuario 27/11: "WhatsApp en vez del Insta y el formulario") ---------- */
 .ic-i--lleno { fill: currentColor; stroke: none; }
