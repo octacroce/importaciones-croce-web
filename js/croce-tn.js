@@ -4,6 +4,8 @@
    - Videos cortos mudos: se bajan y se reproducen recién cuando aparecen en pantalla; se pausan al salir.
    - Precios sin ",00" (Tienda Nube siempre muestra 2 decimales; esto cambia solo el texto que se ve).
    - Ficha: el precio y "Agregar al carrito" del cierre usan el formulario nativo; barra fija de compra en el celu.
+   - Packs (variantes de "Cantidad", 3/12): precio por cuadro y ahorro en los botones nativos y en el cierre, con los
+     precios REALES de la ficha (data-variants). En la web no hay precios escritos a mano.
    - Aviso de "agregado" con "Ver carrito", "Ayuda" en el menú del celu y el aviso de cookies como pastilla.
    Se carga desde templates/layout/cart_drawer.json (está en todas las páginas). Lo copia armar_tienda_tn.py al repo público.
    Fuente: proyectos/importaciones-croce/03_web/fuentes/croce.js */
@@ -12,7 +14,7 @@
   if (window.IC_LISTO) return;
   window.IC_LISTO = true;
   const C = window.IC_CONFIG || {};
-  const IG = C.instagram || "importacionescroce";
+  const WA = C.whatsapp || "5492215231153";
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const limpio = s => (s || "").replace(/\s+/g, " ").trim();
@@ -122,6 +124,9 @@
         return r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
       });
       const ver = arriba && !otro;
+      // el botón flotante de WhatsApp no tapa los packs ni el precio mientras la compra nativa está en pantalla (celu)
+      const form = $("#product_form"), rf = form && form.getBoundingClientRect();
+      document.body.classList.toggle("ic-wa-espera", !!rf && window.innerWidth < 980 && rf.bottom > 0 && rf.top < window.innerHeight);
       if (ver) {
         $("strong", barra).textContent = limpio($(".js-product-name")?.textContent);
         $("span", barra).textContent = precioNativo();
@@ -133,6 +138,77 @@
     window.addEventListener("scroll", () => { if (!espera) { espera = true; requestAnimationFrame(revisar); } }, { passive: true });
     window.addEventListener("resize", revisar);
     revisar();
+  }
+
+  /* ---------- Packs: variantes de "Cantidad" (1 cuadro, Pack x3, Pack x5) ----------
+     Lee las variantes de la ficha nativa (data-variants: option0 = nombre, price_number = precio). Las unidades salen del
+     número del nombre ("Pack x3" = 3); el ahorro se compara contra comprar de a 1 en la misma tienda. Los botones nativos
+     siguen siendo los que eligen la variante: el cierre solo los toca. */
+  const PARA = { 1: "Para probar", 3: "Para regalar y quedarte uno", 5: "Para armar la colección" };
+  const plata = n => "$" + Math.round(n).toLocaleString("es-AR");
+  const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ESC[c]);
+  const numero = v => {
+    if (typeof v === "number") return v > 0 ? v : 0;
+    const s = String(v || "").trim();
+    const n = /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : parseFloat(s.replace(/[^\d,]/g, "").replace(",", "."));
+    return isFinite(n) && n > 0 ? n : 0;
+  };
+  const nombreDe = b => limpio((b.querySelector("[data-name]") || b).getAttribute("data-name") || b.getAttribute("title"));
+
+  function datosPacks() {
+    const ficha = $("#single-product[data-variants]");
+    if (!ficha) return null;
+    let vs = [];
+    try { vs = JSON.parse(ficha.getAttribute("data-variants")) || []; } catch (e) { return null; }
+    const lista = vs.map(v => {
+      const nombre = limpio(String(v.option0 || ""));
+      return { nombre, n: parseInt((nombre.match(/\d+/) || ["1"])[0], 10), precio: numero(v.price_number), ok: v.available !== false };
+    }).filter(x => x.nombre && x.precio && x.ok);
+    if (lista.length < 2) return null;
+    const uno = lista.find(x => x.n === 1);
+    lista.forEach(x => { x.cu = x.precio / x.n; x.ahorro = uno && x.n > 1 ? Math.round(uno.precio * x.n - x.precio) : 0; });
+    return { ficha, lista, porNombre: Object.fromEntries(lista.map(x => [x.nombre, x])) };
+  }
+
+  function packs() {
+    const d = datosPacks();
+    if (!d) return;
+    const grupo = $$(".js-product-variants-group", d.ficha).find(g => {
+      const bs = $$(".js-variant-button", g);
+      return bs.length > 1 && bs.every(b => d.porNombre[nombreDe(b)]);
+    });
+    if (!grupo) return;
+    const botones = $$(".js-variant-button", grupo);
+    grupo.classList.add("ic-cantidad");
+    botones.forEach(b => {
+      if ($(".ic-var-precio", b)) return;
+      const x = d.porNombre[nombreDe(b)];
+      b.insertAdjacentHTML("beforeend", `<span class="ic-var-precio">${plata(x.precio)}</span>` +
+        (x.n > 1 ? `<span class="ic-var-cu">${plata(x.cu)} por cuadro</span>` : "") +
+        (x.ahorro > 0 ? `<span class="ic-var-ahorro">Ahorrás ${plata(x.ahorro)}</span>` : ""));
+    });
+    const elegida = nombreDe(botones.find(b => b.classList.contains("selected")) || botones[0]);
+    $$("[data-ic-packs]").forEach(caja => {
+      if (!caja.children.length) {
+        caja.innerHTML = d.lista.map(x => `<label class="ic-pack"><input type="radio" name="ic-pack" value="${esc(x.nombre)}">` +
+          `<span class="ic-pack__radio" aria-hidden="true"></span><span class="ic-pack__nombre">${esc(x.nombre)}</span>` +
+          `<span class="ic-pack__precio">${plata(x.precio)}</span>` +
+          (PARA[x.n] ? `<span class="ic-pack__para">${PARA[x.n]}</span>` : "") +
+          (x.n > 1 ? `<span class="ic-pack__cu">${plata(x.cu)} c/u</span>` : "") +
+          (x.ahorro > 0 ? `<span class="ic-pack__ahorro">Ahorrás ${plata(x.ahorro)}</span>` : "") + "</label>").join("");
+        caja.addEventListener("change", e => {
+          const b = $$(".js-variant-button", grupo).find(x => nombreDe(x) === e.target.value);
+          if (b && !b.classList.contains("selected")) b.click();
+          packs();
+        });
+      }
+      $$("input", caja).forEach(r => {
+        const si = r.value === elegida;
+        if (r.checked !== si) r.checked = si;
+        r.closest(".ic-pack").classList.toggle("ic-elegido", si);
+      });
+    });
   }
 
   /* ---------- Aviso de "agregado": "Ver carrito" ---------- */
@@ -158,7 +234,7 @@
     cuerpo.insertAdjacentHTML("beforeend", '<div class="ic-menu-extra"><p>Ayuda</p>' +
       `<a href="/#como-comprar">Cómo comprar ${FLECHA}</a>` +
       `<a href="/#preguntas">Preguntas frecuentes ${FLECHA}</a>` +
-      `<a href="https://ig.me/m/${IG}" target="_blank" rel="noopener">Escribinos por Instagram ${FLECHA}</a></div>`);
+      `<a href="https://wa.me/${WA}" target="_blank" rel="noopener">Escribinos por WhatsApp ${FLECHA}</a></div>`);
   }
 
   /* ---------- Aviso de cookies (pastilla): no tapa la primera pantalla ni los botones de compra ---------- */
@@ -179,6 +255,7 @@
   }
 
   function todo() {
+    packs();
     precioCierre();
     verCarritoEnAviso();
     menuAyuda();
