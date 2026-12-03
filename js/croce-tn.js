@@ -4,8 +4,8 @@
    - Videos cortos mudos: se bajan y se reproducen recién cuando aparecen en pantalla; se pausan al salir.
    - Precios sin ",00" (Tienda Nube siempre muestra 2 decimales; esto cambia solo el texto que se ve).
    - Ficha: el precio y "Agregar al carrito" del cierre usan el formulario nativo; barra fija de compra en el celu.
-   - Packs y temas (3/12): precio por cuadro, ahorro y beneficios en los botones nativos y en el cierre, con los precios
-     REALES de la ficha (data-variants), y un select de tema por cuadro que elige la variante nativa "Temas".
+   - Packs y diseños (3/12): precio por cuadro, ahorro y beneficios en los botones nativos y en el cierre, con los precios
+     REALES de la ficha (data-variants), y una fila de diseños por cuadro que elige la variante nativa "Diseños".
    - Aviso de "agregado" con "Ver carrito", "Ayuda" en el menú del celu y el aviso de cookies como pastilla.
    Se carga desde templates/layout/cart_drawer.json (está en todas las páginas). Lo copia armar_tienda_tn.py al repo público.
    Fuente: proyectos/importaciones-croce/03_web/fuentes/croce.js */
@@ -140,14 +140,19 @@
     revisar();
   }
 
-  /* ---------- Packs y temas: variantes "Cantidad" (1 cuadro, Pack x3, Pack x5) y "Temas" ----------
+  /* ---------- Packs y diseños: variantes "Cantidad" (1 cuadro, Pack x3, Pack x5) y "Diseños" ----------
      - Cantidad: los botones nativos muestran precio, precio por cuadro, ahorro y (desde data-ic-beneficios-desde)
        "Envío gratis · N cuotas sin interés de $X". El cierre repite los packs como tarjetas.
-     - Temas: el comprador elige el tema de CADA cuadro con un select por cuadro (en la ficha y en el cierre). El valor de
-       la variante "Temas" es la combinación sin orden, en el orden fijo de los temas ("2 Ciudades + 1 Animales"), igual
-       que cuadros_variantes.py. Se elige tocando los botones nativos: el pedido muestra qué eligió. Los 34 botones
-       nativos de Temas quedan escondidos.
-     - Los temas y su orden salen de la lista [data-ic-temas] del cierre; el pack del arranque, de data-ic-pack-inicial.
+     - Diseños (3/12, usuario: "que sepa cuál le toca", como Gatsby): por cada cuadro, una fila con los diseños como
+       botones con foto, nombre y subtítulo (Nueva York, París, Londres, León, Castillo de colores), en la ficha y en el
+       cierre. El valor de la variante "Diseños" es la combinación sin orden, en el orden fijo de la lista
+       ("2 París + 1 León"), igual que cuadros_variantes.py. Se elige tocando los botones nativos: el pedido muestra qué
+       eligió. Los 166 botones nativos de Diseños quedan escondidos.
+     - Los diseños (nombre, subtítulo, foto, si es ilustrativa) salen de la lista escondida [data-ic-disenos] del cierre;
+       el pack del arranque, de data-ic-pack-inicial.
+     - OJO (en vivo, 3/12): el JS de Tienda Nube (store.js) se carga DESPUÉS que este (lo agrega LS.ready). Hasta que
+       llega, tocar un botón nativo no hace nada. Por eso asegurar() reintenta hasta que los selects nativos digan lo
+       pedido; el arranque se corta si la persona toca algo (clic real, isTrusted).
      - Precios: de data-variants (lo que cobra Tienda Nube). Nada escrito a mano. */
   const PARA = { 1: "Para probar", 3: "Para regalar y quedarte uno", 5: "Para armar la colección" };
   const plata = n => "$" + Math.round(n).toLocaleString("es-AR");
@@ -160,14 +165,14 @@
     return isFinite(n) && n > 0 ? n : 0;
   };
   const nombreDe = b => limpio((b.querySelector("[data-name]") || b).getAttribute("data-name") || b.getAttribute("title"));
-  const estadoPacks = { iniciado: false, temas: [], ctx: null };
+  const estadoPacks = { iniciado: false, disenos: [], ctx: null, usuario: false, trabajo: 0 };
   const visibles = sel => $$(sel).filter(el => getComputedStyle(el.closest(".ic") || el).display !== "none");
 
   function combo(lista, orden) {
     if (lista.length === 1) return lista[0];
     return orden.map(t => [t, lista.filter(x => x === t).length]).filter(x => x[1]).map(x => `${x[1]} ${x[0]}`).join(" + ");
   }
-  function desarmar(valor, orden) {   // "2 Ciudades + 1 Animales" -> ["Ciudades", "Ciudades", "Animales"]
+  function desarmar(valor, orden) {   // "2 París + 1 León" -> ["París", "París", "León"]
     if (orden.includes(valor)) return [valor];
     const lista = [];
     String(valor || "").split(" + ").forEach(p => {
@@ -206,45 +211,95 @@
     });
     const grupoC = grupo(new Set(cant.map(x => x.nombre)));
     if (!grupoC) return null;
-    const fuente = visibles("[data-ic-temas]")[0];
-    const orden = fuente ? $$("[data-tema]", fuente).map(li => li.getAttribute("data-tema")) : [];
-    const grupoT = orden.length && vs.some(v => v.t) ? grupo(new Set(vs.map(v => v.t))) : null;
-    return { ficha, cant, porNombre: Object.fromEntries(cant.map(x => [x.nombre, x])), grupoC, grupoT, orden, cuotas, caja, fuente };
+    // la lista está escondida (hidden) adentro del cierre, que solo se ve en este producto
+    const fuente = $$("[data-ic-disenos]").find(ul => getComputedStyle(ul.closest(".ic") || ul).display !== "none");
+    const disenos = fuente ? $$("[data-diseno]", fuente).map(li => {
+      const img = $("img", li);
+      return { nombre: li.getAttribute("data-diseno"), sub: li.getAttribute("data-sub") || "", img: img ? (img.getAttribute("src") || "") : "",
+               ilustrativa: li.hasAttribute("data-ilustrativa") };
+    }) : [];
+    const orden = disenos.map(d => d.nombre);
+    const grupoD = orden.length && vs.some(v => v.t) ? grupo(new Set(vs.map(v => v.t))) : null;
+    return { ficha, cant, porNombre: Object.fromEntries(cant.map(x => [x.nombre, x])), grupoC, grupoD, orden, disenos, cuotas, caja };
   }
 
-  const elegidoEn = g => { const bs = $$(".js-variant-button", g); return nombreDe(bs.find(b => b.classList.contains("selected")) || bs[0]); };
+  // lo que de verdad está elegido en el formulario nativo (el <select> escondido de cada grupo es lo que se manda)
+  const valorEn = g => { const s = g && $("select", g); return s ? limpio(s.value) : ""; };
   const tocar = (g, nombre) => {
     const b = g && $$(".js-variant-button", g).find(x => nombreDe(x) === nombre);
-    if (b && !b.classList.contains("selected")) b.click();
+    if (b && !(b.classList.contains("selected") && valorEn(g) === nombre)) b.click();
   };
-  const temasDe = (n, orden) => {   // los temas de los primeros n cuadros (recuerda lo elegido si se cambia de pack)
-    while (estadoPacks.temas.length < n) estadoPacks.temas.push(orden[0]);
-    return estadoPacks.temas.slice(0, n);
+  const disenosDe = (n, orden) => {   // los diseños de los primeros n cuadros (recuerda lo elegido si se cambia de pack)
+    while (estadoPacks.disenos.length < n) estadoPacks.disenos.push(orden[0]);
+    return estadoPacks.disenos.slice(0, n);
   };
   function elegirPack(ctx, nombre) {
     tocar(ctx.grupoC, nombre);
-    if (ctx.grupoT) tocar(ctx.grupoT, combo(temasDe(ctx.porNombre[nombre].n, ctx.orden), ctx.orden));
+    if (ctx.grupoD) tocar(ctx.grupoD, combo(disenosDe(ctx.porNombre[nombre].n, ctx.orden), ctx.orden));
+  }
+  /* Deja la ficha nativa en "nombre" (y los diseños elegidos) y lo vuelve a intentar cada 250 ms hasta que quede, por si el
+     JS de Tienda Nube todavía no llegó. El arranque (deUsuario = false) además espera 1,5 s estable y se corta si la
+     persona toca algo. Un pedido nuevo reemplaza al anterior. */
+  function asegurar(nombre, deUsuario) {
+    const mio = ++estadoPacks.trabajo;
+    let intentos = 0, estable = 0;
+    const paso = () => {
+      const ctx = estadoPacks.ctx;
+      if (mio !== estadoPacks.trabajo || !ctx || !ctx.porNombre[nombre] || ++intentos > 120) return;
+      if (!deUsuario && estadoPacks.usuario) return;
+      const quiero = ctx.grupoD ? combo(disenosDe(ctx.porNombre[nombre].n, ctx.orden), ctx.orden) : "";
+      const listo = valorEn(ctx.grupoC) === nombre && (!ctx.grupoD || valorEn(ctx.grupoD) === quiero);
+      if (listo) {
+        if (++estable >= (deUsuario ? 1 : 6)) { packs(); return; }
+      } else {
+        estable = 0;
+        elegirPack(ctx, nombre);
+        packs();
+      }
+      setTimeout(paso, 250);
+    };
+    paso();
   }
   const beneficios = (x, ctx) => x.beneficios
     ? `Envío gratis${x.cuota ? ` · ${ctx.cuotas} cuotas sin interés de ${plata(x.cuota)}` : ""}`
     : (ctx.cant.some(y => y.beneficios) ? "El envío lo ves antes de pagar" : "");
 
-  function filasTemas(caja, n, orden) {
-    if (caja.children.length !== n) {
-      caja.innerHTML = Array.from({ length: n }, (_, i) =>
-        `<label class="ic-tema-fila"><span>${n === 1 ? "Tema" : "Cuadro " + (i + 1)}</span><span class="ic-select">` +
-        `<select data-ic-slot="${i}" aria-label="Tema del cuadro ${i + 1}">` +
-        orden.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("") + "</select></span></label>").join("");
+  // los diseños: una fila por cuadro con las fotos de los 5 diseños (tocables) y, debajo, cuál le toca ("León · Animal en
+  // dorado"). En la compu cada foto lleva además su nombre. El elegido queda marcado (aria-checked: borde, fondo y tilde).
+  function pintarDisenos(cont, n, ctx) {
+    const firma = n + "|" + ctx.orden.join("|");
+    if (cont.getAttribute("data-ic-firma") !== firma) {
+      cont.setAttribute("data-ic-firma", firma);
+      const ilustrativas = ctx.disenos.filter(d => d.ilustrativa).map(d => d.nombre);
+      const listaY = l => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0];
+      cont.innerHTML = '<div class="ic-disenos-filas">' + Array.from({ length: n }, (_, i) =>
+        `<div class="ic-diseno-fila${n === 1 ? " ic-diseno-fila--sola" : ""}">` +
+        (n > 1 ? `<span class="ic-diseno-num" aria-hidden="true">${i + 1}</span>` : "") +
+        `<div class="ic-diseno-cuerpo"><div class="ic-diseno-opciones" role="radiogroup" aria-label="${n === 1 ? "Diseño" : "Diseño del cuadro " + (i + 1)}">` +
+        ctx.disenos.map(d => `<button type="button" class="ic-diseno-btn" role="radio" aria-checked="false" data-ic-slot="${i}" data-diseno="${esc(d.nombre)}" title="${esc(d.nombre)}">` +
+          (d.img ? `<img src="${esc(d.img)}" alt="" width="160" height="160" decoding="async">` : "") +
+          `<span class="ic-diseno-btn__txt"><strong>${esc(d.nombre)}</strong>${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</span></button>`).join("") +
+        '</div><p class="ic-diseno-elegido"></p></div></div>').join("") + "</div>" +
+        (ilustrativas.length ? `<p class="ic-disenos-nota" data-revisar="disenos-ilustrativos">${esc(listaY(ilustrativas))}: ${ilustrativas.length > 1 ? "imágenes ilustrativas" : "imagen ilustrativa"}.</p>` : "");
     }
-    const elegidos = temasDe(n, orden);
-    $$("select", caja).forEach((s, i) => { if (s.value !== elegidos[i]) s.value = elegidos[i]; });
+    const elegidos = disenosDe(n, ctx.orden);
+    $$(".ic-diseno-cuerpo", cont).forEach((cuerpo, i) => {
+      $$(".ic-diseno-btn", cuerpo).forEach(b => {
+        const si = String(b.getAttribute("data-diseno") === elegidos[i]);
+        if (b.getAttribute("aria-checked") !== si) b.setAttribute("aria-checked", si);
+      });
+      const d = ctx.disenos.find(x => x.nombre === elegidos[i]);
+      const texto = d ? `${n > 1 ? `Cuadro ${i + 1}: ` : ""}<strong>${esc(d.nombre)}</strong>${d.sub ? ` · ${esc(d.sub)}` : ""}` : "";
+      const p = $(".ic-diseno-elegido", cuerpo);
+      if (p.innerHTML !== texto) p.innerHTML = texto;
+    });
   }
 
   function packs() {
     const ctx = contextoPacks();
     if (!ctx) return;
     estadoPacks.ctx = ctx;
-    const { grupoC, grupoT, porNombre, orden } = ctx;
+    const { grupoC, grupoD, porNombre, orden } = ctx;
     grupoC.classList.add("ic-cantidad");
     $$(".js-variant-button", grupoC).forEach(b => {
       if ($(".ic-var-precio", b)) return;
@@ -253,41 +308,39 @@
       b.insertAdjacentHTML("beforeend", `<span class="ic-var-precio">${plata(x.precio)}</span>` +
         (x.n > 1 ? `<span class="ic-var-cu">${plata(x.cu)} por cuadro</span>` : "") +
         (x.ahorro > 0 ? `<span class="ic-var-ahorro">Ahorrás ${plata(x.ahorro)}</span>` : "") +
-        (extra ? `<span class="ic-var-extra${x.beneficios ? " ic-var-extra--si" : ""}" data-revisar="envio-gratis-cuotas">${extra}</span>` : ""));
+        (extra ? `<span class="ic-var-extra${x.beneficios ? " ic-var-extra--si" : ""}">${extra}</span>` : ""));
     });
-    if (grupoT) grupoT.classList.add("ic-oculto");
+    if (grupoD) grupoD.classList.add("ic-oculto");
 
     // el arranque: lo que trae la ficha y, si hay, el pack inicial (3/12: arranca elegido el Pack x3)
     if (!estadoPacks.iniciado) {
       estadoPacks.iniciado = true;
-      if (grupoT) estadoPacks.temas = desarmar(elegidoEn(grupoT), orden);
+      if (grupoD) estadoPacks.disenos = desarmar(valorEn(grupoD), orden);
       const inicial = parseInt((ctx.caja && ctx.caja.getAttribute("data-ic-pack-inicial")) || "0", 10);
       const q = ctx.cant.find(x => x.n === inicial);
-      if (q) elegirPack(ctx, q.nombre);
+      if (q) asegurar(q.nombre, false);
     }
-    // si la cantidad cambió desde los botones nativos, los temas se acomodan a la cantidad nueva
-    const actual = porNombre[elegidoEn(grupoC)];
-    if (grupoT && actual) {
-      const quiero = combo(temasDe(actual.n, orden), orden);
-      if (elegidoEn(grupoT) !== quiero) tocar(grupoT, quiero);
+    // si la cantidad cambió desde los botones nativos, los diseños se acomodan a la cantidad nueva
+    const actual = porNombre[valorEn(grupoC)] || porNombre[nombreDe($$(".js-variant-button", grupoC).find(b => b.classList.contains("selected")) || $(".js-variant-button", grupoC))];
+    if (grupoD && actual) {
+      const quiero = combo(disenosDe(actual.n, orden), orden);
+      if (valorEn(grupoD) !== quiero) tocar(grupoD, quiero);
     }
     const n = actual ? actual.n : 1;
 
-    // los selects de temas en la ficha (debajo de los botones de Cantidad)
-    if (grupoT) {
-      let bloque = $(".ic-temas-nativo", ctx.ficha);
+    // los diseños en la ficha (debajo de los botones de Cantidad)
+    if (grupoD) {
+      let bloque = $(".ic-disenos-nativo", ctx.ficha);
       if (!bloque) {
         bloque = document.createElement("div");
-        bloque.className = "ic-temas-nativo";
-        bloque.innerHTML = '<p class="ic-temas-nativo__titulo">Elegí el tema de cada cuadro</p>' +
-          (ctx.fuente ? `<ul class="ic-temas-fotos ic-temas-fotos--chico">${ctx.fuente.innerHTML}</ul>` : "") +
-          '<div class="ic-temas-filas"></div><p class="ic-temas-nota" data-revisar="disenos-distintos">Si llevás varios del mismo tema, van diseños distintos.</p>';
+        bloque.className = "ic-disenos-nativo";
+        bloque.innerHTML = '<p class="ic-disenos-nativo__titulo">Elegí el diseño de cada cuadro</p><div class="ic-disenos-cont"></div>';
         grupoC.after(bloque);
       }
-      filasTemas($(".ic-temas-filas", bloque), n, orden);
+      pintarDisenos($(".ic-disenos-cont", bloque), n, ctx);
     }
 
-    // el cierre: una tarjeta por pack y, en la elegida, un select por cuadro
+    // el cierre: una tarjeta por pack y, en la elegida, el diseño de cada cuadro
     const elegida = actual ? actual.nombre : ctx.cant[0].nombre;
     visibles("[data-ic-packs]").forEach(caja => {
       if (!caja.children.length) {
@@ -299,13 +352,15 @@
             (PARA[x.n] ? `<span class="ic-pack__para">${PARA[x.n]}</span>` : "") +
             (x.n > 1 ? `<span class="ic-pack__cu">${plata(x.cu)} c/u</span>` : "") +
             (x.ahorro > 0 ? `<span class="ic-pack__ahorro">Ahorrás ${plata(x.ahorro)}</span>` : "") +
-            (extra ? `<span class="ic-pack__extra${x.beneficios ? " ic-pack__extra--si" : ""}" data-revisar="envio-gratis-cuotas">${extra}</span>` : "") +
-            "</label>" + (grupoT ? '<div class="ic-temas-filas ic-pack__temas"></div>' : "") + "</div>";
+            (extra ? `<span class="ic-pack__extra${x.beneficios ? " ic-pack__extra--si" : ""}">${extra}</span>` : "") +
+            "</label>" + (grupoD ? '<div class="ic-pack__disenos"></div>' : "") + "</div>";
         }).join("");
         caja.addEventListener("change", e => {
           if (e.target.name !== "ic-pack" || !estadoPacks.ctx) return;
+          if (e.isTrusted) estadoPacks.usuario = true;
           elegirPack(estadoPacks.ctx, e.target.value);
           packs();
+          asegurar(e.target.value, true);
         });
       }
       $$(".ic-pack", caja).forEach(card => {
@@ -313,25 +368,32 @@
         card.classList.toggle("ic-elegido", si);
         const r = $("input", card);
         if (r.checked !== si) r.checked = si;
-        const filas = $(".ic-pack__temas", card);
-        if (filas) {
-          if (si) filasTemas(filas, n, orden);
-          else if (filas.children.length) filas.innerHTML = "";
+        const disenos = $(".ic-pack__disenos", card);
+        if (disenos) {
+          if (si) pintarDisenos(disenos, n, ctx);
+          else if (disenos.children.length) { disenos.innerHTML = ""; disenos.removeAttribute("data-ic-firma"); }
         }
       });
     });
   }
 
-  // un select de tema (en la ficha o en el cierre) -> se guarda y se elige la variante nativa
-  document.addEventListener("change", e => {
-    const s = e.target.closest && e.target.closest("select[data-ic-slot]");
+  // un botón de diseño (en la ficha o en el cierre) -> se guarda y se elige la variante nativa
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".ic-diseno-btn");
     const ctx = estadoPacks.ctx;
-    if (!s || !ctx || !ctx.grupoT) return;
-    estadoPacks.temas[+s.getAttribute("data-ic-slot")] = s.value;
-    const n = ctx.porNombre[elegidoEn(ctx.grupoC)].n;
-    tocar(ctx.grupoT, combo(temasDe(n, ctx.orden), ctx.orden));
+    if (!b || !ctx || !ctx.grupoD) return;
+    e.preventDefault();
+    if (e.isTrusted) estadoPacks.usuario = true;
+    estadoPacks.disenos[+b.getAttribute("data-ic-slot")] = b.getAttribute("data-diseno");
+    const actual = ctx.porNombre[valorEn(ctx.grupoC)] || ctx.cant[0];
+    tocar(ctx.grupoD, combo(disenosDe(actual.n, ctx.orden), ctx.orden));
     packs();
+    asegurar(actual.nombre, true);
   });
+  // si la persona toca un botón nativo de Cantidad, el arranque no la pisa
+  document.addEventListener("click", e => {
+    if (e.isTrusted && e.target.closest && e.target.closest(".js-variant-button, [data-ic-packs]")) estadoPacks.usuario = true;
+  }, true);
 
   /* ---------- Aviso de "agregado": "Ver carrito" ---------- */
   function verCarritoEnAviso() {
