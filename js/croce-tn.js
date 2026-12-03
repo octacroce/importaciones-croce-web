@@ -427,7 +427,7 @@
     const revisar = () => {
       espera = null;
       const zona = window.innerHeight - 70;
-      const tapa = $$(".ic-hero .ic-botones, #product_form .product-actions, .ic-cierre__compra").some(el => {
+      const tapa = $$(".ic-hero .ic-botones, #product_form .product-actions, .ic-disenos-nativo, .ic-cierre__compra").some(el => {
         const r = el.getBoundingClientRect();
         return r.height > 0 && r.bottom > zona && r.top < window.innerHeight;
       });
